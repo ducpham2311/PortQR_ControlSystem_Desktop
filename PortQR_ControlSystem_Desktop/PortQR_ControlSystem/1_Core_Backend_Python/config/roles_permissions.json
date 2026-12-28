@@ -1,0 +1,5 @@
+{
+  "ADMIN": ["*"],
+  "INSPECTOR": ["vessels:read", "vessels:update", "stations:read", "users:read"],
+  "USER": ["vessels:read", "stations:read"]
+}

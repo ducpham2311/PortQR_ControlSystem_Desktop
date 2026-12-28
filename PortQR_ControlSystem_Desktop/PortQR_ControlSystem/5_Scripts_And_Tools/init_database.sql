@@ -1,0 +1,59 @@
+IF DB_ID(N'PortQR_ControlSystem') IS NULL CREATE DATABASE PortQR_ControlSystem;
+GO
+USE PortQR_ControlSystem;
+GO
+IF OBJECT_ID('dbo.Stations','U') IS NULL
+CREATE TABLE dbo.Stations(
+ StationId INT IDENTITY PRIMARY KEY,
+ StationCode NVARCHAR(30) NOT NULL UNIQUE,
+ StationName NVARCHAR(150) NOT NULL,
+ IsActive BIT NOT NULL DEFAULT(1),
+ CreatedAt DATETIME2 NOT NULL DEFAULT(SYSUTCDATETIME())
+);
+GO
+IF OBJECT_ID('dbo.Users','U') IS NULL
+CREATE TABLE dbo.Users(
+ UserId INT IDENTITY PRIMARY KEY,
+ Username NVARCHAR(100) NOT NULL UNIQUE,
+ PasswordHash NVARCHAR(300) NOT NULL,
+ FullName NVARCHAR(150) NOT NULL,
+ RoleCode NVARCHAR(20) NOT NULL CHECK(RoleCode IN ('ADMIN','INSPECTOR','USER')),
+ StationId INT NULL REFERENCES dbo.Stations(StationId),
+ IsActive BIT NOT NULL DEFAULT(1),
+ CreatedAt DATETIME2 NOT NULL DEFAULT(SYSUTCDATETIME())
+);
+GO
+IF OBJECT_ID('dbo.Vessels','U') IS NULL
+CREATE TABLE dbo.Vessels(
+ VesselId INT IDENTITY PRIMARY KEY,
+ RegistrationNo NVARCHAR(50) NOT NULL UNIQUE,
+ VesselName NVARCHAR(150) NOT NULL,
+ OwnerName NVARCHAR(150) NOT NULL DEFAULT(''),
+ StationId INT NULL REFERENCES dbo.Stations(StationId),
+ QrCode UNIQUEIDENTIFIER NOT NULL DEFAULT(NEWID()) UNIQUE,
+ CreatedAt DATETIME2 NOT NULL DEFAULT(SYSUTCDATETIME()),
+ UpdatedAt DATETIME2 NOT NULL DEFAULT(SYSUTCDATETIME())
+);
+GO
+IF OBJECT_ID('dbo.AuditLogs','U') IS NULL
+CREATE TABLE dbo.AuditLogs(
+ AuditLogId BIGINT IDENTITY PRIMARY KEY,
+ UserId INT NULL REFERENCES dbo.Users(UserId),
+ ActionCode NVARCHAR(80) NOT NULL,
+ EntityName NVARCHAR(80) NOT NULL,
+ EntityId NVARCHAR(80) NULL,
+ Details NVARCHAR(MAX) NULL,
+ CreatedAt DATETIME2 NOT NULL DEFAULT(SYSUTCDATETIME())
+);
+GO
+IF NOT EXISTS(SELECT 1 FROM dbo.Stations WHERE StationCode='TRAM-01')
+ INSERT dbo.Stations(StationCode,StationName) VALUES('TRAM-01',N'Trạm demo');
+GO
+/*
+Tạo mật khẩu hash:
+py -3.14 5_Scripts_And_Tools\create_password_hash.py "MatKhauManh123!"
+Sau đó thay HASH_DAN_VAO_DAY và chạy:
+INSERT dbo.Users(Username,PasswordHash,FullName,RoleCode,StationId)
+SELECT N'admin',N'HASH_DAN_VAO_DAY',N'Quản trị hệ thống',N'ADMIN',StationId
+FROM dbo.Stations WHERE StationCode='TRAM-01';
+*/
